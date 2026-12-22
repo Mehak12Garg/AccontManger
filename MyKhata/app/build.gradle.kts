@@ -64,9 +64,3 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.1")
 }
-
-// The Google services plugin is applied ONLY when you have added your own google-services.json.
-// Without that file the app still builds and works fully offline (cloud sync is simply disabled).
-if (file("google-services.json").exists()) {
-    apply(plugin = "com.google.gms.google-services")
-}
