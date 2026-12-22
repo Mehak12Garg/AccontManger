@@ -63,4 +63,6 @@ dependencies {
     testImplementation("org.json:json:20231013")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.1")
+    if(file("google-services.json").exists()){
+        apply(plugin ="com.google.gms.google-services")
 }
