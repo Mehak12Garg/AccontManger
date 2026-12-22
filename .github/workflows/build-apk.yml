@@ -1,0 +1,59 @@
+name: Build MyKhata APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Add Firebase configuration
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > MyKhata/app/google-services.json
+          fi
+
+      - name: Run unit tests
+        working-directory: MyKhata
+        run: gradle --no-daemon test --stacktrace
+
+      - name: Build debug APK
+        working-directory: MyKhata
+        run: gradle --no-daemon assembleDebug --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyKhata-debug-apk
+          path: MyKhata/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload reports if build fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyKhata-build-reports
+          path: MyKhata/app/build/reports/
+          if-no-files-found: ignore
