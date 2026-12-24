@@ -412,7 +412,11 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                                 "Due " + DateUtil.date(c.dueDate)
                             else
                                 "Set due date",
-                            color = if (overdue) KhataRed else Color.White,
+                            color = when {
+                                overdue -> KhataRed
+                                c.dueDate != null -> KhataGreen
+                                else -> Color(0xFF008F5A)
+                            },
                             fontSize = 13.sp
                         )
                     }
