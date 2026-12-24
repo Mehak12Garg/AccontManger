@@ -1,4 +1,4 @@
-```kotlin
+
 package com.mykhata.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -338,4 +338,4 @@ private fun ThemeOption(
         }
     }
 }
-```
+
