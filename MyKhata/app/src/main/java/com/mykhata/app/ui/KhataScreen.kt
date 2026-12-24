@@ -40,6 +40,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -137,7 +138,10 @@ private fun KhataContent(
         AlertDialog(
             onDismissRequest = { actionTx = null },
             title = {
-                Text(Money.format(tx.amount) + " " + Labels.forType(kind, tx.type))
+                Text(
+                    Money.format(tx.amount) + " " +
+                        Labels.forType(kind, tx.type)
+                )
             },
             text = {
                 Text(DateUtil.dateTime(tx.date) + "\n" + tx.description)
@@ -155,7 +159,7 @@ private fun KhataContent(
                     deleteTx = tx
                     actionTx = null
                 }) {
-                    Text("Delete", color = KhataRed)
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
                 }
             }
         )
@@ -180,16 +184,21 @@ private fun KhataContent(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(KhataBg)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        "Back",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 Avatar(c.name, 38.dp)
@@ -205,20 +214,33 @@ private fun KhataContent(
                         fontWeight = FontWeight.Bold,
                         fontSize = 18.sp,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onBackground
                     )
 
                     if (c.mobile.isNotBlank()) {
-                        Text(c.mobile, color = KhataMuted, fontSize = 13.sp)
+                        Text(
+                            c.mobile,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontSize = 13.sp
+                        )
                     }
                 }
 
                 IconButton(onClick = onHistory) {
-                    Icon(Icons.Default.History, "Transaction history")
+                    Icon(
+                        Icons.Default.History,
+                        "Transaction history",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
 
                 IconButton(onClick = onProfile) {
-                    Icon(Icons.Default.Person, "View profile")
+                    Icon(
+                        Icons.Default.Person,
+                        "View profile",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         },
@@ -226,7 +248,7 @@ private fun KhataContent(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(KhataBg)
+                    .background(MaterialTheme.colorScheme.background)
                     .padding(12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -282,14 +304,14 @@ private fun KhataContent(
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = KhataCard
+                        containerColor = MaterialTheme.colorScheme.surface
                     ),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Column(Modifier.padding(12.dp)) {
                         Text(
                             "Last payment received",
-                            color = KhataMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp
                         )
 
@@ -302,7 +324,7 @@ private fun KhataContent(
 
                         Text(
                             DateUtil.dateTime(lastPayment.date),
-                            color = KhataMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -316,7 +338,7 @@ private fun KhataContent(
                 ) {
                     Text(
                         "No entries yet.\nTap ${Labels.increase(kind)} or ${Labels.decrease(kind)} below.",
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -335,11 +357,11 @@ private fun KhataContent(
                             ) {
                                 Text(
                                     "Opening balance: " + Money.format(c.openingBalance),
-                                    color = KhataMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(KhataCard)
+                                        .background(MaterialTheme.colorScheme.surface)
                                         .padding(horizontal = 14.dp, vertical = 6.dp)
                                 )
                             }
@@ -371,19 +393,21 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
             .fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = KhataCard)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface
+        )
     ) {
         Column(Modifier.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(
                         Labels.balanceCaption(c.kind, bal),
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
 
                     Text(
-                        Money.format(Math.abs(bal)),
+                        Money.format(kotlin.math.abs(bal)),
                         color = balanceColor(bal),
                         fontSize = 32.sp,
                         fontWeight = FontWeight.ExtraBold
@@ -402,7 +426,11 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                         Icon(
                             Icons.Default.DateRange,
                             null,
-                            tint = if (overdue) KhataRed else KhataMuted
+                            tint = if (overdue) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
                         )
 
                         Spacer(Modifier.width(4.dp))
@@ -413,9 +441,9 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                             else
                                 "Set due date",
                             color = when {
-                                overdue -> KhataRed
-                                c.dueDate != null -> KhataGreen
-                                else -> Color(0xFF008F5A)
+                                overdue -> MaterialTheme.colorScheme.error
+                                c.dueDate != null -> MaterialTheme.colorScheme.primary
+                                else -> MaterialTheme.colorScheme.primary
                             },
                             fontSize = 13.sp
                         )
@@ -429,7 +457,7 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                             Icon(
                                 Icons.Default.Close,
                                 "Clear due date",
-                                tint = KhataMuted
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -465,9 +493,18 @@ fun SmallAction(
         shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
     ) {
-        Icon(icon, null, modifier = Modifier.size(18.dp))
+        Icon(
+            icon,
+            null,
+            modifier = Modifier.size(18.dp),
+            tint = MaterialTheme.colorScheme.primary
+        )
         Spacer(Modifier.width(6.dp))
-        Text(label, fontSize = 13.sp)
+        Text(
+            label,
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.primary
+        )
     }
 }
 
@@ -481,7 +518,6 @@ private fun TxCard(
     val up = tx.type == TxType.GIVEN
     val color = if (up) KhataOrange else KhataGreen
 
-    // Given on right; Received on left.
     Box(
         Modifier.fillMaxWidth(),
         contentAlignment = if (up) Alignment.CenterEnd else Alignment.CenterStart
@@ -491,7 +527,9 @@ private fun TxCard(
                 .fillMaxWidth(0.84f)
                 .clickable(onClick = onClick),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = KhataCard)
+            colors = CardDefaults.cardColors(
+                containerColor = MaterialTheme.colorScheme.surface
+            )
         ) {
             Column(Modifier.padding(14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -534,22 +572,25 @@ private fun TxCard(
                     tx.description.ifBlank {
                         Labels.defaultDescription(kind, tx.type)
                     },
-                    fontSize = 15.sp
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
                     DateUtil.dateTime(tx.date),
-                    color = KhataMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp
                 )
 
                 Spacer(Modifier.height(6.dp))
-                HorizontalDivider(color = Color(0xFF333333))
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
                 Spacer(Modifier.height(6.dp))
 
                 Text(
                     "Balance: " + Money.format(balance),
-                    color = KhataMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 13.sp
                 )
             }
