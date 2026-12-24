@@ -44,18 +44,12 @@ import androidx.compose.ui.unit.sp
 import com.mykhata.app.MainViewModel
 import com.mykhata.app.data.KhataTransaction
 import com.mykhata.app.data.TxType
-import com.mykhata.app.data.effect
 import com.mykhata.app.util.DateUtil
 import com.mykhata.app.util.Labels
 import com.mykhata.app.util.Money
 import kotlinx.coroutines.delay
 import java.util.UUID
 
-/**
- * Transaction entry screen.
- * Amount required, description optional, date/time automatic.
- * No automatic WhatsApp popup after saving.
- */
 @Composable
 fun TransactionEntryScreen(
     vm: MainViewModel,
@@ -73,6 +67,7 @@ fun TransactionEntryScreen(
     }.collectAsState(initial = emptyList())
 
     val s = summary
+
     val existing = if (txId != null) {
         txs.firstOrNull { it.id == txId }
     } else {
@@ -86,8 +81,8 @@ fun TransactionEntryScreen(
 
     val ctx = LocalContext.current
     val kind = s.customer.kind
-    val up = type == TxType.GIVEN
-    val color = if (up) KhataOrange else KhataGreen
+    val isGiven = type == TxType.GIVEN
+    val amountColor = if (isGiven) KhataOrange else KhataGreen
 
     var amountText by rememberSaveable {
         mutableStateOf("")
@@ -109,10 +104,6 @@ fun TransactionEntryScreen(
         mutableStateOf<String?>(null)
     }
 
-    var pending by remember {
-        mutableStateOf<KhataTransaction?>(null)
-    }
-
     if (existing != null && !prefilled) {
         amountText = Money.field(existing.amount)
         desc = existing.description
@@ -132,68 +123,43 @@ fun TransactionEntryScreen(
             focus.requestFocus()
             keyboard?.show()
         } catch (e: Exception) {
-            // Keyboard can still be opened by tapping the field.
+            // Keyboard can be opened manually if required.
         }
     }
 
-    val oldEffect = existing?.effect() ?: 0L
+    fun saveTransaction() {
+        val amount = Money.parse(amountText)
 
-    // Save transaction and return immediately.
-    // No automatic WhatsApp popup or message.
-    fun commit(tx: KhataTransaction) {
-        vm.saveTransaction(tx, isNew = existing == null)
-        onBack()
-    }
-
-    fun trySave() {
-        val amt = Money.parse(amountText)
-
-        if (amt == null || amt <= 0L) {
-            error = "Please enter an amount"
+        if (amount == null || amount <= 0L) {
+            error = "Please enter a valid amount"
             return
         }
 
-        val tx = KhataTransaction(
+        val transaction = KhataTransaction(
             id = existing?.id ?: UUID.randomUUID().toString(),
             customerId = customerId,
             type = type,
-            amount = amt,
+            amount = amount,
             description = desc.trim(),
             date = date,
             createdAt = existing?.createdAt ?: System.currentTimeMillis()
         )
 
-        val newBalance = s.balance - oldEffect + tx.effect()
-
-        // Keep the advance-payment confirmation.
-        if (newBalance < 0 && newBalance < s.balance) {
-            pending = tx
-        } else {
-            commit(tx)
-        }
-    }
-
-    pending?.let { p ->
-        val nb = s.balance - oldEffect + p.effect()
-
-        ConfirmDialog(
-            title = "Balance will be negative",
-            message = "After this entry the balance becomes ${Money.format(nb)} " +
-                "(${Money.format(-nb)} paid in advance). Save anyway?",
-            confirmText = "Save anyway",
-            onConfirm = {
-                pending = null
-                commit(p)
-            },
-            onDismiss = {
-                pending = null
-            }
+        // Save directly. Negative balance / advance payment is allowed.
+        // No confirmation popup and no automatic WhatsApp popup.
+        vm.saveTransaction(
+            transaction,
+            isNew = existing == null
         )
+
+        onBack()
     }
 
     val title =
         (if (existing != null) "Edit " else "") +
-            Labels.forType(kind, type) + " - " + s.customer.name
+            Labels.forType(kind, type) +
+            " - " +
+            s.customer.name
 
     Scaffold(
         topBar = {
@@ -202,17 +168,24 @@ fun TransactionEntryScreen(
     ) { pad ->
 
         Column(
-            Modifier
+            modifier = Modifier
                 .padding(pad)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+
+            Text(
+                if (isGiven) "You gave" else "You received",
+                fontSize = 15.sp,
+                color = KhataMuted,
+                fontWeight = FontWeight.Medium
+            )
 
             OutlinedTextField(
                 value = amountText,
-                onValueChange = { v ->
-                    amountText = v.filter {
+                onValueChange = { value ->
+                    amountText = value.filter {
                         it.isDigit() || it == '.'
                     }.take(12)
 
@@ -223,15 +196,15 @@ fun TransactionEntryScreen(
                 },
                 prefix = {
                     Text(
-                        "\u20B9 ",
-                        fontSize = 32.sp,
-                        color = color
+                        "₹ ",
+                        fontSize = 30.sp,
+                        color = amountColor
                     )
                 },
                 textStyle = TextStyle(
-                    fontSize = 32.sp,
+                    fontSize = 30.sp,
                     fontWeight = FontWeight.Bold,
-                    color = color
+                    color = amountColor
                 ),
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(
@@ -239,13 +212,15 @@ fun TransactionEntryScreen(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(focus)
+                    .focusRequester(focus),
+                shape = RoundedCornerShape(16.dp)
             )
 
             if (error != null) {
                 Text(
-                    error!!,
-                    color = KhataRed
+                    text = error!!,
+                    color = KhataRed,
+                    fontSize = 13.sp
                 )
             }
 
@@ -257,16 +232,27 @@ fun TransactionEntryScreen(
                 label = {
                     Text("Description (optional)")
                 },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp)
             )
 
-            Row(
-                Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Labels.suggestions(kind, type).forEach { sug ->
-                    SuggestionPill(sug) {
-                        desc = sug
+            if (Labels.suggestions(kind, type).isNotEmpty()) {
+                Text(
+                    "Quick descriptions",
+                    color = KhataMuted,
+                    fontSize = 13.sp
+                )
+
+                Row(
+                    modifier = Modifier.horizontalScroll(
+                        rememberScrollState()
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Labels.suggestions(kind, type).forEach { suggestion ->
+                        SuggestionPill(suggestion) {
+                            desc = suggestion
+                        }
                     }
                 }
             }
@@ -275,8 +261,8 @@ fun TransactionEntryScreen(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
             ) {
                 Text(
-                    "Date: " + DateUtil.dateTime(date) +
-                        (if (existing == null) " (automatic)" else ""),
+                    text = "Date: " + DateUtil.dateTime(date) +
+                        if (existing == null) " (automatic)" else "",
                     color = KhataMuted,
                     fontSize = 13.sp,
                     modifier = Modifier.weight(1f)
@@ -284,7 +270,9 @@ fun TransactionEntryScreen(
 
                 TextButton(
                     onClick = {
-                        showDatePicker(ctx, date) { date = it }
+                        showDatePicker(ctx, date) {
+                            date = it
+                        }
                     }
                 ) {
                     Text("Change")
@@ -295,20 +283,20 @@ fun TransactionEntryScreen(
 
             Button(
                 onClick = {
-                    trySave()
+                    saveTransaction()
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(58.dp),
-                shape = RoundedCornerShape(29.dp),
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = color,
+                    containerColor = amountColor,
                     contentColor = Color.Black
                 )
             ) {
                 Text(
-                    "Save",
-                    fontSize = 18.sp,
+                    if (existing != null) "Update entry" else "Save entry",
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
