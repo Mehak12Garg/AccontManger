@@ -1,4 +1,4 @@
-
+```kotlin
 package com.mykhata.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -61,6 +62,7 @@ fun SettingsScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KhataTopBar("Settings", onBack)
         }
@@ -79,7 +81,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = KhataCard
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
@@ -92,12 +94,13 @@ fun SettingsScreen(
                     Text(
                         "Appearance",
                         fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
                         "Choose how MyKhata looks on your phone.",
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp
                     )
 
@@ -133,7 +136,7 @@ fun SettingsScreen(
                             THEME_DARK -> "Dark mode is enabled."
                             else -> "MyKhata follows your phone's theme."
                         },
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
@@ -144,7 +147,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = KhataCard
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
                 elevation = CardDefaults.cardElevation(
                     defaultElevation = 2.dp
@@ -157,7 +160,8 @@ fun SettingsScreen(
                     Text(
                         "Account and sync",
                         fontSize = 19.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     val currentUser = user
@@ -168,13 +172,17 @@ fun SettingsScreen(
                         } else {
                             "Not logged in"
                         },
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 14.sp
                     )
 
                     Text(
                         sync.message,
-                        color = if (sync.isError) KhataRed else KhataGreen,
+                        color = if (sync.isError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.primary
+                        },
                         fontSize = 13.sp
                     )
 
@@ -203,7 +211,7 @@ fun SettingsScreen(
                         ) {
                             Text(
                                 "Log out",
-                                color = KhataRed
+                                color = MaterialTheme.colorScheme.error
                             )
                         }
 
@@ -216,8 +224,8 @@ fun SettingsScreen(
                                 .height(50.dp),
                             shape = RoundedCornerShape(25.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = KhataGreen,
-                                contentColor = Color.Black
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
                             )
                         ) {
                             Text(
@@ -237,8 +245,8 @@ fun SettingsScreen(
                     .height(54.dp),
                 shape = RoundedCornerShape(27.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = KhataOrange,
-                    contentColor = Color.Black
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
                 )
             ) {
                 Text(
@@ -253,7 +261,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = KhataCard
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
                 Column(
@@ -263,7 +271,8 @@ fun SettingsScreen(
                     Text(
                         "About cloud sync",
                         fontSize = 17.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
@@ -272,7 +281,7 @@ fun SettingsScreen(
                             "The app continues to work offline and syncs when a connection " +
                             "is available. Firebase's free plan has usage limits, so sync " +
                             "is not unlimited. The app will never upgrade to a paid plan by itself.",
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 13.sp,
                         lineHeight = 19.sp
                     )
@@ -301,8 +310,8 @@ private fun ThemeOption(
                 vertical = 4.dp
             ),
             colors = ButtonDefaults.buttonColors(
-                containerColor = KhataGreen,
-                contentColor = Color.Black
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             )
         ) {
             Text(
@@ -323,8 +332,10 @@ private fun ThemeOption(
         ) {
             Text(
                 title,
-                fontSize = 12.sp
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
+```
