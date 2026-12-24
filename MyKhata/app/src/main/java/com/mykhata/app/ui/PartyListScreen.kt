@@ -235,13 +235,11 @@ fun PartyListScreen(
                     kind = kind,
                     vm = vm,
                     onClick = {
-                        // WhatsApp-style behaviour:
-                        // clear search and reset filters before opening khata.
-                        query = ""
-                        filter = 0
-                        onOpen(summary.customer.id)
-                    }
-                )
+                    query = ""
+                    filter = 0
+                    onOpen(summary.customer.id)
+                }
+                        )
             }
         }
     }
