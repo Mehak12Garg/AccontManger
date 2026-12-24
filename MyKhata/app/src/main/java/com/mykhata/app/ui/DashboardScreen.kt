@@ -1,8 +1,7 @@
-
+```kotlin
 package com.mykhata.app.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -96,8 +95,6 @@ fun DashboardScreen(
     val customers by vm.customerSummaries.collectAsState()
     val suppliers by vm.supplierSummaries.collectAsState()
 
-    // Positive outstanding balances only.
-    // Advance balances are not added to the amount owed.
     val customerOutstanding = customers.sumOf {
         maxOf(it.balance, 0L)
     }
@@ -164,7 +161,8 @@ fun DashboardScreen(
                 IconButton(onClick = onSettings) {
                     Icon(
                         Icons.Default.Settings,
-                        contentDescription = "Settings"
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -186,7 +184,6 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
-            // Main customer outstanding card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -224,7 +221,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Supplier payable and today's sales
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -247,7 +243,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Received today
             item {
                 SummaryCard(
                     title = "Received today",
@@ -258,16 +253,15 @@ fun DashboardScreen(
                 )
             }
 
-            // Activity heading
             item {
                 Text(
                     "Transaction activity",
                     fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
 
-            // Date filters
             item {
                 Row(
                     modifier = Modifier.horizontalScroll(
@@ -296,21 +290,21 @@ fun DashboardScreen(
                                 Text(label)
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = KhataGreen,
-                                selectedLabelColor = Color.Black
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                                labelColor = MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
                 }
             }
 
-            // Selected period totals
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = KhataCard
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
                 ) {
                     Column(
@@ -329,7 +323,8 @@ fun DashboardScreen(
                         Text(
                             periodTitle,
                             fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
 
                         Row(
@@ -339,7 +334,7 @@ fun DashboardScreen(
                             Column {
                                 Text(
                                     "Given",
-                                    color = KhataMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp
                                 )
                                 Text(
@@ -355,7 +350,7 @@ fun DashboardScreen(
                             ) {
                                 Text(
                                     "Received",
-                                    color = KhataMuted,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 12.sp
                                 )
                                 Text(
@@ -370,12 +365,12 @@ fun DashboardScreen(
                 }
             }
 
-            // Recent transactions heading
             item {
                 Text(
                     "Recent transactions",
                     fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
                 )
             }
 
@@ -385,12 +380,12 @@ fun DashboardScreen(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = KhataCard
+                            containerColor = MaterialTheme.colorScheme.surface
                         )
                     ) {
                         Text(
                             "No customer transactions in this period.",
-                            color = KhataMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -400,7 +395,6 @@ fun DashboardScreen(
                 }
             }
 
-            // Transactions grouped by date
             byDay.forEach { (day, rows) ->
 
                 item(key = "day_$day") {
@@ -422,12 +416,13 @@ fun DashboardScreen(
                         Text(
                             day,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onBackground
                         )
 
                         Text(
                             "Given ${Money.format(given)}  |  Received ${Money.format(received)}",
-                            color = KhataMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -458,7 +453,7 @@ private fun SummaryCard(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = KhataCard
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 2.dp
@@ -470,7 +465,7 @@ private fun SummaryCard(
         ) {
             Text(
                 title,
-                color = KhataMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
@@ -486,7 +481,7 @@ private fun SummaryCard(
 
             Text(
                 subtitle,
-                color = KhataMuted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 11.sp
             )
         }
@@ -508,7 +503,7 @@ private fun TxRow(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = KhataCard
+            containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
             defaultElevation = 1.dp
@@ -547,7 +542,8 @@ private fun TxRow(
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
 
                 Text(
@@ -557,7 +553,7 @@ private fun TxRow(
                             tx.type
                         )
                     },
-                    color = KhataMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -568,7 +564,7 @@ private fun TxRow(
                         "dd MMM yyyy, hh:mm a",
                         Locale.getDefault()
                     ).format(Date(tx.date)),
-                    color = KhataMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
             }
@@ -595,3 +591,4 @@ private fun TxRow(
         }
     }
 }
+```
