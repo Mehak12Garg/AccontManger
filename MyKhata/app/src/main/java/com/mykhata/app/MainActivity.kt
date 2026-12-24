@@ -22,7 +22,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -31,7 +30,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -46,14 +44,14 @@ import com.mykhata.app.ui.CustomerFormScreen
 import com.mykhata.app.ui.DashboardScreen
 import com.mykhata.app.ui.HistoryScreen
 import com.mykhata.app.ui.KhataScreen
+import com.mykhata.app.ui.KhataGreen
+import com.mykhata.app.ui.KhataMuted
 import com.mykhata.app.ui.MyKhataTheme
 import com.mykhata.app.ui.PartyListScreen
 import com.mykhata.app.ui.ProfileScreen
 import com.mykhata.app.ui.SettingsScreen
-import com.mykhata.app.ui.TransactionEntryScreen
 import com.mykhata.app.ui.THEME_SYSTEM
-import com.mykhata.app.ui.KhataGreen
-import com.mykhata.app.ui.KhataMuted
+import com.mykhata.app.ui.TransactionEntryScreen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -65,19 +63,21 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Preserve existing automatic Firebase sync.
+        // Keep existing automatic Firebase sync.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 vm.runSyncLoop()
             }
         }
 
-        val preferences = getSharedPreferences("mykhata_settings", MODE_PRIVATE)
+        val preferences =
+            getSharedPreferences("mykhata_settings", MODE_PRIVATE)
 
         setContent {
-            var themeMode by remember {
+            var themeMode by rememberSaveable {
                 mutableStateOf(
-                    preferences.getString("theme_mode", THEME_SYSTEM) ?: THEME_SYSTEM
+                    preferences.getString("theme_mode", THEME_SYSTEM)
+                        ?: THEME_SYSTEM
                 )
             }
 
@@ -111,7 +111,7 @@ private val TABS = listOf(
 
 @Composable
 fun AppNav(
-    vm: MainViewModel = viewModel(),
+    vm: MainViewModel,
     themeMode: String,
     onThemeChange: (String) -> Unit
 ) {
@@ -126,7 +126,6 @@ fun AppNav(
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
 
-    // Existing login gate.
     val user by vm.user.collectAsState()
     var skipLogin by rememberSaveable { mutableStateOf(false) }
     var wantLogin by rememberSaveable { mutableStateOf(false) }
@@ -175,13 +174,17 @@ fun AppNav(
                                 }
                             },
                             icon = {
-                                Icon(tab.icon, contentDescription = tab.label)
+                                Icon(
+                                    tab.icon,
+                                    contentDescription = tab.label
+                                )
                             },
                             label = {
                                 Text(tab.label)
                             },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                selectedIconColor =
+                                    MaterialTheme.colorScheme.onPrimary,
                                 selectedTextColor = KhataGreen,
                                 indicatorColor = KhataGreen,
                                 unselectedIconColor = KhataMuted,
@@ -293,7 +296,9 @@ fun AppNav(
                     onProfile = { nav.navigate("profile/$id") },
                     onHistory = { nav.navigate("history/$id") },
                     onEntry = { type, txId ->
-                        nav.navigate("entry/$id/$type/" + (txId ?: "new"))
+                        nav.navigate(
+                            "entry/$id/$type/${txId ?: "new"}"
+                        )
                     }
                 )
             }
@@ -367,7 +372,7 @@ fun AppNav(
 
             composable("settings") {
                 SettingsScreen(
-                    vm,
+                    vm = vm,
                     onBack = { nav.popBackStack() },
                     onBackup = { nav.navigate("backup") },
                     onLogin = { wantLogin = true },
