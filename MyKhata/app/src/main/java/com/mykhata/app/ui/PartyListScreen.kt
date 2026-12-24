@@ -234,7 +234,13 @@ fun PartyListScreen(
                     summary = summary,
                     kind = kind,
                     vm = vm,
-                    onClick = { onOpen(summary.customer.id) }
+                    onClick = {
+                        // WhatsApp-style behaviour:
+                        // clear search and reset filters before opening khata.
+                        query = ""
+                        filter = 0
+                        onOpen(summary.customer.id)
+                    }
                 )
             }
         }
@@ -279,8 +285,7 @@ private fun PartyCard(
             Spacer(modifier = Modifier.width(12.dp))
 
             Column(
-                modifier = Modifier
-                    .weight(1f)
+                modifier = Modifier.weight(1f)
             ) {
                 Text(
                     text = customer.name,
