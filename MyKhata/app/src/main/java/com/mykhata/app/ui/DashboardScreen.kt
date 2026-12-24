@@ -1,6 +1,7 @@
 
 package com.mykhata.app.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
@@ -79,11 +79,10 @@ private fun rangeBounds(
         2 -> DateUtil.addDays(today, -6) to DateUtil.addDays(today, 1)
         3 -> DateUtil.startOfMonth(today) to DateUtil.startOfNextMonth(today)
         else -> DateUtil.startOfDay(minOf(customFrom, customTo)) to
-                DateUtil.addDays(maxOf(customFrom, customTo), 1)
+            DateUtil.addDays(maxOf(customFrom, customTo), 1)
     }
 }
 
-/** Home tab: customer transactions only. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
@@ -94,12 +93,21 @@ fun DashboardScreen(
     val ctx = LocalContext.current
 
     val customers by vm.customerSummaries.collectAsState()
+    val suppliers by vm.supplierSummaries.collectAsState()
 
-    // Total positive customer outstanding.
-    // Negative balances (advance payments) are excluded.
-    val outstanding = customers.sumOf { maxOf(it.balance, 0L) }
+    // Positive outstanding balances only.
+    // Advance balances are not added to the amount owed.
+    val customerOutstanding = customers.sumOf {
+        maxOf(it.balance, 0L)
+    }
 
-    var rangeIdx by rememberSaveable { mutableIntStateOf(0) }
+    val supplierPayable = suppliers.sumOf {
+        maxOf(it.balance, 0L)
+    }
+
+    var rangeIdx by rememberSaveable {
+        mutableIntStateOf(0)
+    }
 
     var customFrom by rememberSaveable {
         mutableLongStateOf(System.currentTimeMillis())
@@ -118,101 +126,160 @@ fun DashboardScreen(
         )
     }.collectAsState(initial = emptyList())
 
-    val todayGiven =
-        todayTx.filter { it.tx.type == TxType.GIVEN }
-            .sumOf { it.tx.amount }
+    val todayGiven = todayTx
+        .filter { it.tx.type == TxType.GIVEN }
+        .sumOf { it.tx.amount }
 
-    val todayReceived =
-        todayTx.filter { it.tx.type == TxType.RECEIVED }
-            .sumOf { it.tx.amount }
+    val todayReceived = todayTx
+        .filter { it.tx.type == TxType.RECEIVED }
+        .sumOf { it.tx.amount }
 
-    val (from, to) = rangeBounds(rangeIdx, customFrom, customTo)
+    val (from, to) = rangeBounds(
+        rangeIdx,
+        customFrom,
+        customTo
+    )
 
     val rangeTx by remember(from, to) {
         vm.customerTxInRange(from, to)
     }.collectAsState(initial = emptyList())
 
-    val rangeGiven =
-        rangeTx.filter { it.tx.type == TxType.GIVEN }
-            .sumOf { it.tx.amount }
+    val rangeGiven = rangeTx
+        .filter { it.tx.type == TxType.GIVEN }
+        .sumOf { it.tx.amount }
 
-    val rangeReceived =
-        rangeTx.filter { it.tx.type == TxType.RECEIVED }
-            .sumOf { it.tx.amount }
+    val rangeReceived = rangeTx
+        .filter { it.tx.type == TxType.RECEIVED }
+        .sumOf { it.tx.amount }
 
-    val byDay = rangeTx.groupBy { DateUtil.date(it.tx.date) }
+    val byDay = rangeTx.groupBy {
+        DateUtil.date(it.tx.date)
+    }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             KhataTopBar("MyKhata", null) {
                 IconButton(onClick = onSettings) {
-                    Icon(Icons.Default.Settings, "Settings")
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Settings"
+                    )
                 }
             }
         }
     ) { pad ->
 
         LazyColumn(
-            Modifier
+            modifier = Modifier
                 .padding(pad)
                 .fillMaxSize(),
 
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = 8.dp,
-                bottom = 24.dp
+                top = 12.dp,
+                bottom = 28.dp
             ),
 
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
 
-            // Today's Given and Received
+            // Main customer outstanding card
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFF176B43)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            "TOTAL CUSTOMER OUTSTANDING",
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Text(
+                            Money.format(customerOutstanding),
+                            color = Color.White,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+
+                        Text(
+                            "Amount customers currently owe you",
+                            color = Color.White.copy(alpha = 0.8f),
+                            fontSize = 12.sp
+                        )
+                    }
+                }
+            }
+
+            // Supplier payable and today's sales
             item {
                 Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    DashCard(
-                        "Today's Given",
-                        Money.format(todayGiven),
-                        KhataOrange,
-                        Modifier.weight(1f)
+                    SummaryCard(
+                        title = "Supplier payable",
+                        amount = Money.format(supplierPayable),
+                        subtitle = "You need to pay",
+                        color = KhataOrange,
+                        modifier = Modifier.weight(1f)
                     )
 
-                    DashCard(
-                        "Today's Received",
-                        Money.format(todayReceived),
-                        KhataGreen,
-                        Modifier.weight(1f)
+                    SummaryCard(
+                        title = "Today's sales",
+                        amount = Money.format(todayGiven),
+                        subtitle = "Customer given",
+                        color = KhataGreen,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
 
-            // FIXED: Outstanding amount now uses green text,
-            // so it is visible on the white card.
+            // Received today
             item {
-                DashCard(
-                    "Total customer outstanding",
-                    Money.format(outstanding),
-                    KhataGreen,
-                    Modifier.fillMaxWidth(),
-                    big = true
+                SummaryCard(
+                    title = "Received today",
+                    amount = Money.format(todayReceived),
+                    subtitle = "Payments collected today",
+                    color = KhataGreen,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Activity heading
+            item {
+                Text(
+                    "Transaction activity",
+                    fontSize = 19.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
 
             // Date filters
             item {
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()),
+                    modifier = Modifier.horizontalScroll(
+                        rememberScrollState()
+                    ),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    RANGE_LABELS.forEachIndexed { i, label ->
+                    RANGE_LABELS.forEachIndexed { index, label ->
 
                         FilterChip(
-                            selected = rangeIdx == i,
-
+                            selected = rangeIdx == index,
                             onClick = {
-                                if (i == 4) {
+                                if (index == 4) {
                                     showDatePicker(ctx, customFrom) { f ->
                                         showDatePicker(ctx, customTo) { t ->
                                             customFrom = f
@@ -221,14 +288,12 @@ fun DashboardScreen(
                                         }
                                     }
                                 } else {
-                                    rangeIdx = i
+                                    rangeIdx = index
                                 }
                             },
-
                             label = {
                                 Text(label)
                             },
-
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = KhataGreen,
                                 selectedLabelColor = Color.Black
@@ -238,72 +303,129 @@ fun DashboardScreen(
                 }
             }
 
-            // Selected period summary
+            // Selected period totals
             item {
-                val title =
-                    if (rangeIdx == 4) {
-                        DateUtil.date(minOf(customFrom, customTo)) +
-                                " - " +
-                                DateUtil.date(maxOf(customFrom, customTo))
-                    } else {
-                        RANGE_LABELS[rangeIdx]
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = KhataCard
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        val periodTitle =
+                            if (rangeIdx == 4) {
+                                DateUtil.date(minOf(customFrom, customTo)) +
+                                    " - " +
+                                    DateUtil.date(maxOf(customFrom, customTo))
+                            } else {
+                                RANGE_LABELS[rangeIdx]
+                            }
+
+                        Text(
+                            periodTitle,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column {
+                                Text(
+                                    "Given",
+                                    color = KhataMuted,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    Money.format(rangeGiven),
+                                    color = KhataOrange,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+
+                            Column(
+                                horizontalAlignment = Alignment.End
+                            ) {
+                                Text(
+                                    "Received",
+                                    color = KhataMuted,
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    Money.format(rangeReceived),
+                                    color = KhataGreen,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
-
-                Column {
-                    Text(
-                        title,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    Text(
-                        "Given ${Money.format(rangeGiven)}   |   " +
-                                "Received ${Money.format(rangeReceived)}",
-                        color = KhataMuted,
-                        fontSize = 13.sp
-                    )
                 }
             }
 
-            // Empty state
+            // Recent transactions heading
+            item {
+                Text(
+                    "Recent transactions",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             if (rangeTx.isEmpty()) {
                 item {
-                    Text(
-                        "No customer transactions in this period.",
-                        color = KhataMuted,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 24.dp)
-                    )
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = KhataCard
+                        )
+                    ) {
+                        Text(
+                            "No customer transactions in this period.",
+                            color = KhataMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp)
+                        )
+                    }
                 }
             }
 
-            // Transactions grouped by day
+            // Transactions grouped by date
             byDay.forEach { (day, rows) ->
 
                 item(key = "day_$day") {
-
-                    val g = rows
+                    val given = rows
                         .filter { it.tx.type == TxType.GIVEN }
                         .sumOf { it.tx.amount }
 
-                    val r = rows
+                    val received = rows
                         .filter { it.tx.type == TxType.RECEIVED }
                         .sumOf { it.tx.amount }
 
                     Column(
-                        Modifier.padding(top = 6.dp)
+                        modifier = Modifier.padding(
+                            top = 4.dp,
+                            bottom = 2.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)
                     ) {
                         Text(
                             day,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 14.sp
                         )
 
                         Text(
-                            "Given ${Money.format(g)}  |  " +
-                                    "Received ${Money.format(r)}",
+                            "Given ${Money.format(given)}  |  Received ${Money.format(received)}",
                             color = KhataMuted,
                             fontSize = 12.sp
                         )
@@ -314,7 +436,6 @@ fun DashboardScreen(
                     rows,
                     key = { it.tx.id }
                 ) { row ->
-
                     TxRow(row) {
                         onOpenCustomer(row.tx.customerId)
                     }
@@ -325,39 +446,47 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun DashCard(
-    label: String,
-    value: String,
+private fun SummaryCard(
+    title: String,
+    amount: String,
+    subtitle: String,
     color: Color,
-    modifier: Modifier,
-    big: Boolean = false
+    modifier: Modifier
 ) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = KhataCard
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 2.dp
         )
     ) {
         Column(
-            Modifier.padding(14.dp)
+            modifier = Modifier.padding(15.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Text(
-                label,
+                title,
                 color = KhataMuted,
-                fontSize = 13.sp,
-                maxLines = 1
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
             )
 
-            Spacer(Modifier.height(4.dp))
-
             Text(
-                value,
+                amount,
                 color = color,
-                fontSize = if (big) 30.sp else 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.ExtraBold,
                 maxLines = 1,
                 softWrap = false
+            )
+
+            Text(
+                subtitle,
+                color = KhataMuted,
+                fontSize = 11.sp
             )
         }
     }
@@ -369,54 +498,53 @@ private fun TxRow(
     onClick: () -> Unit
 ) {
     val tx = row.tx
-
     val given = tx.type == TxType.GIVEN
-
     val color = if (given) KhataOrange else KhataGreen
 
     Card(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick),
-
-        shape = RoundedCornerShape(14.dp),
-
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
             containerColor = KhataCard
+        ),
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = 1.dp
         )
     ) {
-
         Row(
-            Modifier.padding(12.dp),
+            modifier = Modifier.padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-
             Box(
-                Modifier
-                    .size(34.dp)
+                modifier = Modifier
+                    .size(40.dp)
                     .clip(CircleShape)
-                    .background(color.copy(alpha = 0.18f)),
-
+                    .background(color.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    if (given) Icons.Default.ArrowUpward
-                    else Icons.Default.ArrowDownward,
-                    null,
+                    imageVector = if (given) {
+                        Icons.Default.ArrowUpward
+                    } else {
+                        Icons.Default.ArrowDownward
+                    },
+                    contentDescription = null,
                     tint = color
                 )
             }
 
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
 
             Column(
-                Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-
                 Text(
                     row.customerName,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
+                    fontSize = 14.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -429,14 +557,14 @@ private fun TxRow(
                         )
                     },
                     color = KhataMuted,
-                    fontSize = 13.sp,
+                    fontSize = 12.sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
                 Text(
                     SimpleDateFormat(
-                        "hh:mm a",
+                        "dd MMM yyyy, hh:mm a",
                         Locale.getDefault()
                     ).format(Date(tx.date)),
                     color = KhataMuted,
@@ -444,21 +572,23 @@ private fun TxRow(
                 )
             }
 
+            Spacer(Modifier.width(8.dp))
+
             Column(
                 horizontalAlignment = Alignment.End
             ) {
-
                 Text(
                     Money.format(tx.amount),
                     color = color,
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.ExtraBold
                 )
 
                 Text(
                     if (given) "Given" else "Received",
                     color = color,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
