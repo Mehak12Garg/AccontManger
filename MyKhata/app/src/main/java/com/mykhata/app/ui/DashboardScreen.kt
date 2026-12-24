@@ -1,4 +1,4 @@
-```kotlin
+
 package com.mykhata.app.ui
 
 import androidx.compose.foundation.background
@@ -591,4 +591,3 @@ private fun TxRow(
         }
     }
 }
-```
