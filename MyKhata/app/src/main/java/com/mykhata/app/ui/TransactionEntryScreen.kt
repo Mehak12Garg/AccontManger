@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -83,6 +84,7 @@ fun TransactionEntryScreen(
         return
     }
 
+    val ctx = LocalContext.current
     val kind = s.customer.kind
     val up = type == TxType.GIVEN
     val color = if (up) KhataOrange else KhataGreen
@@ -282,7 +284,7 @@ fun TransactionEntryScreen(
 
                 TextButton(
                     onClick = {
-                        showDatePicker(this@RowContextPlaceholder, date) { date = it }
+                        showDatePicker(ctx, date) { date = it }
                     }
                 ) {
                     Text("Change")
