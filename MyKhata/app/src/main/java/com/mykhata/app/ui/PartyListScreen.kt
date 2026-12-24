@@ -27,6 +27,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -92,15 +93,19 @@ fun PartyListScreen(
         topBar = {
             KhataTopBar(Labels.plural(kind), null) {
                 IconButton(onClick = onSettings) {
-                    Icon(Icons.Default.Settings, contentDescription = "Settings")
+                    Icon(
+                        Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
                 }
             }
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onAdd,
-                containerColor = KhataGreen,
-                contentColor = Color.Black
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
                 Icon(
                     Icons.Default.Add,
@@ -109,6 +114,7 @@ fun PartyListScreen(
             }
         }
     ) { pad ->
+
         LazyColumn(
             modifier = Modifier
                 .padding(pad)
@@ -121,12 +127,14 @@ fun PartyListScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+
+            // Outstanding summary card
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(18.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = KhataCard
+                        containerColor = MaterialTheme.colorScheme.surface
                     )
                 ) {
                     Row(
@@ -137,13 +145,13 @@ fun PartyListScreen(
                             Text(
                                 if (supplier) "Total payable to suppliers"
                                 else "Total customer outstanding",
-                                color = KhataMuted,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontSize = 13.sp
                             )
 
                             Text(
                                 text = Money.format(total),
-                                color = KhataOrange,
+                                color = MaterialTheme.colorScheme.secondary,
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1,
@@ -158,23 +166,31 @@ fun PartyListScreen(
                                 else
                                     Labels.plural(kind).lowercase()
                             }",
-                            color = KhataMuted,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 13.sp
                         )
                     }
                 }
             }
 
+            // Search bar
             item {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
                     modifier = Modifier.fillMaxWidth(),
                     placeholder = {
-                        Text("Search name or mobile number")
+                        Text(
+                            "Search name or mobile number",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     },
                     leadingIcon = {
-                        Icon(Icons.Default.Search, contentDescription = "Search")
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
                     },
                     trailingIcon = {
                         if (query.isNotEmpty()) {
@@ -191,24 +207,32 @@ fun PartyListScreen(
                 )
             }
 
+            // Filters
             item {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf("All", "Pending", "Cleared").forEachIndexed { index, label ->
+                    listOf("All", "Pending", "Cleared").forEachIndexed {
+                        index, label ->
+
                         FilterChip(
                             selected = filter == index,
                             onClick = { filter = index },
                             label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = KhataGreen,
-                                selectedLabelColor = Color.Black
+                                selectedContainerColor =
+                                    MaterialTheme.colorScheme.primary,
+                                selectedLabelColor =
+                                    MaterialTheme.colorScheme.onPrimary,
+                                labelColor =
+                                    MaterialTheme.colorScheme.onSurface
                             )
                         )
                     }
                 }
             }
 
+            // Empty state
             if (shown.isEmpty()) {
                 item {
                     Text(
@@ -217,7 +241,7 @@ fun PartyListScreen(
                         } else {
                             "No match found."
                         },
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -226,20 +250,23 @@ fun PartyListScreen(
                 }
             }
 
+            // Customer / Supplier cards
             items(
                 items = shown,
                 key = { it.customer.id }
             ) { summary ->
+
                 PartyCard(
                     summary = summary,
                     kind = kind,
                     vm = vm,
                     onClick = {
-                    query = ""
-                    filter = 0
-                    onOpen(summary.customer.id)
-                }
-                        )
+                        // WhatsApp-style search reset
+                        query = ""
+                        filter = 0
+                        onOpen(summary.customer.id)
+                    }
+                )
             }
         }
     }
@@ -255,10 +282,10 @@ private fun PartyCard(
     val customer = summary.customer
     val balance = summary.balance
 
-    // Transactions are ordered oldest to newest by the database.
     val transactions by vm.transactions(customer.id).collectAsState(
         initial = emptyList()
     )
+
     val latestTransaction = transactions.lastOrNull()
 
     val overdue = customer.dueDate != null &&
@@ -271,7 +298,7 @@ private fun PartyCard(
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = KhataCard
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Row(
@@ -287,6 +314,7 @@ private fun PartyCard(
             ) {
                 Text(
                     text = customer.name,
+                    color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
                     fontSize = 16.sp,
                     maxLines = 1,
@@ -296,7 +324,7 @@ private fun PartyCard(
                 if (customer.mobile.isNotBlank()) {
                     Text(
                         text = customer.mobile,
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
@@ -318,13 +346,13 @@ private fun PartyCard(
 
                     Text(
                         text = DateUtil.dateTime(latestTransaction.date),
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                 } else {
                     Text(
                         text = "No transactions yet",
-                        color = KhataMuted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
@@ -345,14 +373,17 @@ private fun PartyCard(
 
                 Text(
                     text = Labels.balanceCaption(kind, balance),
-                    color = KhataMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 11.sp
                 )
 
                 if (customer.dueDate != null && balance > 0) {
                     Text(
                         text = "Due ${DateUtil.date(customer.dueDate)}",
-                        color = if (overdue) KhataRed else KhataMuted,
+                        color = if (overdue)
+                            MaterialTheme.colorScheme.error
+                        else
+                            MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 11.sp,
                         fontWeight = if (overdue)
                             FontWeight.Bold
