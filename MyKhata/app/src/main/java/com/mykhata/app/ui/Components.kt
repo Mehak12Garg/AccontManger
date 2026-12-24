@@ -1,6 +1,7 @@
 package com.mykhata.app.ui
 
 import android.app.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,11 +79,11 @@ fun KhataTopBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowSc
         },
         actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = KhataBg,
-            titleContentColor = Color.White,
-            navigationIconContentColor = Color.White,
-            actionIconContentColor = Color.White
-        )
+        containerColor = MaterialTheme.colorScheme.background,
+        titleContentColor = MaterialTheme.colorScheme.primary,
+        navigationIconContentColor = MaterialTheme.colorScheme.primary,
+        actionIconContentColor = MaterialTheme.colorScheme.primary
+    )
     )
 }
 
