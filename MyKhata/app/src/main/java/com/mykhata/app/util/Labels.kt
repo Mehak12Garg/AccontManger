@@ -1,3 +1,4 @@
+
 package com.mykhata.app.util
 
 import com.mykhata.app.data.Kind
@@ -11,9 +12,12 @@ object Labels {
 
     /** Button/label for the entry that INCREASES the balance. */
     fun increase(kind: String) = if (isSupplier(kind)) "Payable" else "Given"
+
     /** Button/label for the entry that DECREASES the balance. */
     fun decrease(kind: String) = if (isSupplier(kind)) "Paid" else "Received"
-    fun forType(kind: String, type: String) = if (type == TxType.GIVEN) increase(kind) else decrease(kind)
+
+    fun forType(kind: String, type: String) =
+        if (type == TxType.GIVEN) increase(kind) else decrease(kind)
 
     fun defaultDescription(kind: String, type: String): String = when {
         isSupplier(kind) && type == TxType.GIVEN -> "Goods purchased"
@@ -23,10 +27,17 @@ object Labels {
     }
 
     fun suggestions(kind: String, type: String): List<String> = when {
-        isSupplier(kind) && type == TxType.GIVEN -> listOf("Goods purchased", "Previous balance", "Other")
-        isSupplier(kind) -> listOf("Cash", "UPI", "Bank transfer", "Other")
-        type == TxType.GIVEN -> listOf("Goods purchased", "Advance payment", "Personal loan", "Previous balance", "Other")
-        else -> listOf("Cash", "UPI", "Bank transfer", "Other")
+        isSupplier(kind) && type == TxType.GIVEN ->
+            listOf("Goods purchased", "Previous balance", "Other")
+
+        isSupplier(kind) ->
+            listOf("Cash", "UPI", "Bank transfer", "Other")
+
+        type == TxType.GIVEN ->
+            listOf("Goods purchased", "Advance payment", "Personal loan", "Previous balance", "Other")
+
+        else ->
+            listOf("Cash", "UPI", "Bank transfer", "Other")
     }
 
     fun balanceCaption(kind: String, balance: Long): String = when {
@@ -36,18 +47,24 @@ object Labels {
     }
 }
 
-/** Plain, minimal text for the Android share sheet / WhatsApp. Nothing is ever sent automatically. */
+/** Plain text for WhatsApp. Customer balance is never included in entry messages. */
 object ShareMessages {
+
     fun pendingBalance(balance: Long): String =
         if (balance < 0) "Your advance balance: " + Money.format(-balance)
         else "Your pending balance: " + Money.format(balance)
 
     fun entry(type: String, amount: Long, newBalance: Long, entryDate: Long): String {
         val word = if (type == TxType.GIVEN) "Given" else "Received"
-        val sameDay = DateUtil.date(entryDate) == DateUtil.date(System.currentTimeMillis())
-        val prefix = if (sameDay) "Today's entry: " else "Entry on " + DateUtil.date(entryDate) + ": "
-        val balText = if (newBalance < 0) "Advance balance: " + Money.format(-newBalance)
-        else "Total pending balance: " + Money.format(newBalance)
-        return prefix + Money.format(amount) + " " + word + ". " + balText + "."
+
+        val sameDay =
+            DateUtil.date(entryDate) == DateUtil.date(System.currentTimeMillis())
+
+        val prefix =
+            if (sameDay) "Today's entry: "
+            else "Entry on " + DateUtil.date(entryDate) + ": "
+
+        // Deliberately do not include the customer's balance.
+        return prefix + Money.format(amount) + " " + word + "."
     }
 }
