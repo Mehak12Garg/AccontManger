@@ -1,3 +1,4 @@
+
 package com.mykhata.app
 
 import android.os.Bundle
@@ -10,6 +11,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -20,10 +22,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
@@ -43,37 +45,63 @@ import com.mykhata.app.ui.BackupScreen
 import com.mykhata.app.ui.CustomerFormScreen
 import com.mykhata.app.ui.DashboardScreen
 import com.mykhata.app.ui.HistoryScreen
-import com.mykhata.app.ui.KhataBg
-import com.mykhata.app.ui.KhataGreen
-import com.mykhata.app.ui.KhataMuted
 import com.mykhata.app.ui.KhataScreen
 import com.mykhata.app.ui.MyKhataTheme
 import com.mykhata.app.ui.PartyListScreen
 import com.mykhata.app.ui.ProfileScreen
 import com.mykhata.app.ui.SettingsScreen
 import com.mykhata.app.ui.TransactionEntryScreen
+import com.mykhata.app.ui.THEME_SYSTEM
+import com.mykhata.app.ui.KhataGreen
+import com.mykhata.app.ui.KhataMuted
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
     private val vm: MainViewModel by lazy {
         androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Cloud sync runs only while the app is on screen: now, after every change, and every 45 seconds.
+
+        // Preserve existing automatic Firebase sync.
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) { vm.runSyncLoop() }
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                vm.runSyncLoop()
+            }
         }
+
+        val preferences = getSharedPreferences("mykhata_settings", MODE_PRIVATE)
+
         setContent {
-            MyKhataTheme {
-                AppNav(vm)
+            var themeMode by remember {
+                mutableStateOf(
+                    preferences.getString("theme_mode", THEME_SYSTEM) ?: THEME_SYSTEM
+                )
+            }
+
+            MyKhataTheme(themeMode = themeMode) {
+                AppNav(
+                    vm = vm,
+                    themeMode = themeMode,
+                    onThemeChange = { selected ->
+                        themeMode = selected
+                        preferences.edit()
+                            .putString("theme_mode", selected)
+                            .apply()
+                    }
+                )
             }
         }
     }
 }
 
-private data class Tab(val route: String, val label: String, val icon: ImageVector)
+private data class Tab(
+    val route: String,
+    val label: String,
+    val icon: ImageVector
+)
 
 private val TABS = listOf(
     Tab("home", "Home", Icons.Default.Home),
@@ -82,48 +110,78 @@ private val TABS = listOf(
 )
 
 @Composable
-fun AppNav(vm: MainViewModel = viewModel()) {
+fun AppNav(
+    vm: MainViewModel = viewModel(),
+    themeMode: String,
+    onThemeChange: (String) -> Unit
+) {
     val ctx = LocalContext.current
+
     LaunchedEffect(Unit) {
-        vm.messages.collect { Toast.makeText(ctx, it, Toast.LENGTH_LONG).show() }
+        vm.messages.collect {
+            Toast.makeText(ctx, it, Toast.LENGTH_LONG).show()
+        }
     }
 
     val nav = rememberNavController()
     val backStack by nav.currentBackStackEntryAsState()
 
-    // Login gate: shown only when Firebase is configured, nobody is signed in, and the user has not chosen "Skip".
+    // Existing login gate.
     val user by vm.user.collectAsState()
     var skipLogin by rememberSaveable { mutableStateOf(false) }
     var wantLogin by rememberSaveable { mutableStateOf(false) }
+
     if (vm.auth.configured && user == null && (!skipLogin || wantLogin)) {
-        AuthScreen(vm, onSkip = { skipLogin = true; wantLogin = false })
+        AuthScreen(
+            vm,
+            onSkip = {
+                skipLogin = true
+                wantLogin = false
+            }
+        )
         return
     }
-    if (user != null && wantLogin) wantLogin = false
+
+    if (user != null && wantLogin) {
+        wantLogin = false
+    }
 
     val route = backStack?.destination?.route
-    val showBar = route == "home" || route == "customers" || route == "suppliers"
-    val idArg = navArgument("id") { type = NavType.StringType }
+    val showBar = route == "home" ||
+        route == "customers" ||
+        route == "suppliers"
+
+    val idArg = navArgument("id") {
+        type = NavType.StringType
+    }
 
     Scaffold(
-        containerColor = KhataBg,
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             if (showBar) {
-                NavigationBar(containerColor = Color(0xFF121212)) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ) {
                     TABS.forEach { tab ->
                         NavigationBarItem(
                             selected = route == tab.route,
                             onClick = {
                                 nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) { saveState = true }
+                                    popUpTo(nav.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
                                     launchSingleTop = true
                                     restoreState = true
                                 }
                             },
-                            icon = { Icon(tab.icon, tab.label) },
-                            label = { Text(tab.label) },
+                            icon = {
+                                Icon(tab.icon, contentDescription = tab.label)
+                            },
+                            label = {
+                                Text(tab.label)
+                            },
                             colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = Color.Black,
+                                selectedIconColor = MaterialTheme.colorScheme.onPrimary,
                                 selectedTextColor = KhataGreen,
                                 indicatorColor = KhataGreen,
                                 unselectedIconColor = KhataMuted,
@@ -135,7 +193,13 @@ fun AppNav(vm: MainViewModel = viewModel()) {
             }
         }
     ) { inner ->
-        NavHost(navController = nav, startDestination = "home", modifier = Modifier.padding(inner)) {
+
+        NavHost(
+            navController = nav,
+            startDestination = "home",
+            modifier = Modifier.padding(inner)
+        ) {
+
             composable("home") {
                 DashboardScreen(
                     vm,
@@ -143,80 +207,180 @@ fun AppNav(vm: MainViewModel = viewModel()) {
                     onSettings = { nav.navigate("settings") }
                 )
             }
+
             composable("customers") {
                 PartyListScreen(
-                    vm, Kind.CUSTOMER,
-                    onAdd = { nav.navigate("party/new/${Kind.CUSTOMER}") },
-                    onOpen = { nav.navigate("khata/$it") },
-                    onSettings = { nav.navigate("settings") }
+                    vm,
+                    Kind.CUSTOMER,
+                    onAdd = {
+                        nav.navigate("party/new/${Kind.CUSTOMER}")
+                    },
+                    onOpen = {
+                        nav.navigate("khata/$it")
+                    },
+                    onSettings = {
+                        nav.navigate("settings")
+                    }
                 )
             }
+
             composable("suppliers") {
                 PartyListScreen(
-                    vm, Kind.SUPPLIER,
-                    onAdd = { nav.navigate("party/new/${Kind.SUPPLIER}") },
-                    onOpen = { nav.navigate("khata/$it") },
-                    onSettings = { nav.navigate("settings") }
+                    vm,
+                    Kind.SUPPLIER,
+                    onAdd = {
+                        nav.navigate("party/new/${Kind.SUPPLIER}")
+                    },
+                    onOpen = {
+                        nav.navigate("khata/$it")
+                    },
+                    onSettings = {
+                        nav.navigate("settings")
+                    }
                 )
             }
-            composable("party/new/{kind}", arguments = listOf(navArgument("kind") { type = NavType.StringType })) { e ->
+
+            composable(
+                "party/new/{kind}",
+                arguments = listOf(
+                    navArgument("kind") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { e ->
                 val kind = e.arguments?.getString("kind") ?: Kind.CUSTOMER
-                CustomerFormScreen(vm, kind, null, onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() })
-            }
-            composable("party/edit/{id}/{kind}", arguments = listOf(idArg, navArgument("kind") { type = NavType.StringType })) { e ->
-                val kind = e.arguments?.getString("kind") ?: Kind.CUSTOMER
+
                 CustomerFormScreen(
-                    vm, kind, e.arguments?.getString("id"),
-                    onBack = { nav.popBackStack() }, onSaved = { nav.popBackStack() }
+                    vm,
+                    kind,
+                    null,
+                    onBack = { nav.popBackStack() },
+                    onSaved = { nav.popBackStack() }
                 )
             }
-            composable("khata/{id}", arguments = listOf(idArg)) { e ->
-                val id = e.arguments?.getString("id") ?: return@composable
+
+            composable(
+                "party/edit/{id}/{kind}",
+                arguments = listOf(
+                    idArg,
+                    navArgument("kind") {
+                        type = NavType.StringType
+                    }
+                )
+            ) { e ->
+                val kind = e.arguments?.getString("kind") ?: Kind.CUSTOMER
+
+                CustomerFormScreen(
+                    vm,
+                    kind,
+                    e.arguments?.getString("id"),
+                    onBack = { nav.popBackStack() },
+                    onSaved = { nav.popBackStack() }
+                )
+            }
+
+            composable(
+                "khata/{id}",
+                arguments = listOf(idArg)
+            ) { e ->
+                val id = e.arguments?.getString("id")
+                    ?: return@composable
+
                 KhataScreen(
-                    vm, id,
+                    vm,
+                    id,
                     onBack = { nav.popBackStack() },
                     onProfile = { nav.navigate("profile/$id") },
                     onHistory = { nav.navigate("history/$id") },
-                    onEntry = { type, txId -> nav.navigate("entry/$id/$type/" + (txId ?: "new")) }
+                    onEntry = { type, txId ->
+                        nav.navigate("entry/$id/$type/" + (txId ?: "new"))
+                    }
                 )
             }
+
             composable(
                 "entry/{id}/{type}/{txId}",
-                arguments = listOf(idArg, navArgument("type") { type = NavType.StringType }, navArgument("txId") { type = NavType.StringType })
+                arguments = listOf(
+                    idArg,
+                    navArgument("type") {
+                        type = NavType.StringType
+                    },
+                    navArgument("txId") {
+                        type = NavType.StringType
+                    }
+                )
             ) { e ->
-                val id = e.arguments?.getString("id") ?: return@composable
-                val type = e.arguments?.getString("type") ?: return@composable
-                val txId = e.arguments?.getString("txId")?.takeIf { it != "new" }
-                TransactionEntryScreen(vm, id, type, txId, onBack = { nav.popBackStack() })
+                val id = e.arguments?.getString("id")
+                    ?: return@composable
+                val type = e.arguments?.getString("type")
+                    ?: return@composable
+                val txId = e.arguments?.getString("txId")
+                    ?.takeIf { it != "new" }
+
+                TransactionEntryScreen(
+                    vm,
+                    id,
+                    type,
+                    txId,
+                    onBack = { nav.popBackStack() }
+                )
             }
-            composable("profile/{id}", arguments = listOf(idArg)) { e ->
-                val id = e.arguments?.getString("id") ?: return@composable
+
+            composable(
+                "profile/{id}",
+                arguments = listOf(idArg)
+            ) { e ->
+                val id = e.arguments?.getString("id")
+                    ?: return@composable
+
                 ProfileScreen(
-                    vm, id,
+                    vm,
+                    id,
                     onBack = { nav.popBackStack() },
-                    onEdit = { kind -> nav.navigate("party/edit/$id/$kind") },
+                    onEdit = { kind ->
+                        nav.navigate("party/edit/$id/$kind")
+                    },
                     onDeleted = {
-                        // go back to whichever list tab we came from
-                        if (!nav.popBackStack("customers", inclusive = false) && !nav.popBackStack("suppliers", inclusive = false)) {
+                        if (
+                            !nav.popBackStack("customers", inclusive = false) &&
+                            !nav.popBackStack("suppliers", inclusive = false)
+                        ) {
                             nav.popBackStack("home", inclusive = false)
                         }
                     }
                 )
             }
-            composable("history/{id}", arguments = listOf(idArg)) { e ->
-                val id = e.arguments?.getString("id") ?: return@composable
-                HistoryScreen(vm, id, onBack = { nav.popBackStack() })
+
+            composable(
+                "history/{id}",
+                arguments = listOf(idArg)
+            ) { e ->
+                val id = e.arguments?.getString("id")
+                    ?: return@composable
+
+                HistoryScreen(
+                    vm,
+                    id,
+                    onBack = { nav.popBackStack() }
+                )
             }
+
             composable("settings") {
                 SettingsScreen(
                     vm,
                     onBack = { nav.popBackStack() },
                     onBackup = { nav.navigate("backup") },
-                    onLogin = { wantLogin = true }
+                    onLogin = { wantLogin = true },
+                    themeMode = themeMode,
+                    onThemeChange = onThemeChange
                 )
             }
+
             composable("backup") {
-                BackupScreen(vm, onBack = { nav.popBackStack() })
+                BackupScreen(
+                    vm,
+                    onBack = { nav.popBackStack() }
+                )
             }
         }
     }
