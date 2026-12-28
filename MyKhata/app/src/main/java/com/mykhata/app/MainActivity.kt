@@ -127,8 +127,18 @@ fun AppNav(
     val backStack by nav.currentBackStackEntryAsState()
 
     val user by vm.user.collectAsState()
-    var skipLogin by rememberSaveable { mutableStateOf(false) }
-    var wantLogin by rememberSaveable { mutableStateOf(false) }
+
+    var skipLogin by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var wantLogin by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var partySearchMode by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     if (vm.auth.configured && user == null && (!skipLogin || wantLogin)) {
         AuthScreen(
@@ -146,9 +156,17 @@ fun AppNav(
     }
 
     val route = backStack?.destination?.route
-    val showBar = route == "home" ||
-        route == "customers" ||
-        route == "suppliers"
+
+    LaunchedEffect(route) {
+        if (route != "customers" && route != "suppliers") {
+            partySearchMode = false
+        }
+    }
+
+    val showBar =
+        (route == "home" || route == "customers" || route == "suppliers") &&
+            !(partySearchMode &&
+                (route == "customers" || route == "suppliers"))
 
     val idArg = navArgument("id") {
         type = NavType.StringType
@@ -166,7 +184,9 @@ fun AppNav(
                             selected = route == tab.route,
                             onClick = {
                                 nav.navigate(tab.route) {
-                                    popUpTo(nav.graph.findStartDestination().id) {
+                                    popUpTo(
+                                        nav.graph.findStartDestination().id
+                                    ) {
                                         saveState = true
                                     }
                                     launchSingleTop = true
@@ -206,8 +226,12 @@ fun AppNav(
             composable("home") {
                 DashboardScreen(
                     vm,
-                    onOpenCustomer = { nav.navigate("khata/$it") },
-                    onSettings = { nav.navigate("settings") }
+                    onOpenCustomer = {
+                        nav.navigate("khata/$it")
+                    },
+                    onSettings = {
+                        nav.navigate("settings")
+                    }
                 )
             }
 
@@ -223,6 +247,9 @@ fun AppNav(
                     },
                     onSettings = {
                         nav.navigate("settings")
+                    },
+                    onSearchModeChange = {
+                        partySearchMode = it
                     }
                 )
             }
@@ -239,6 +266,9 @@ fun AppNav(
                     },
                     onSettings = {
                         nav.navigate("settings")
+                    },
+                    onSearchModeChange = {
+                        partySearchMode = it
                     }
                 )
             }
@@ -251,14 +281,19 @@ fun AppNav(
                     }
                 )
             ) { e ->
-                val kind = e.arguments?.getString("kind") ?: Kind.CUSTOMER
+                val kind =
+                    e.arguments?.getString("kind") ?: Kind.CUSTOMER
 
                 CustomerFormScreen(
                     vm,
                     kind,
                     null,
-                    onBack = { nav.popBackStack() },
-                    onSaved = { nav.popBackStack() }
+                    onBack = {
+                        nav.popBackStack()
+                    },
+                    onSaved = {
+                        nav.popBackStack()
+                    }
                 )
             }
 
@@ -271,14 +306,19 @@ fun AppNav(
                     }
                 )
             ) { e ->
-                val kind = e.arguments?.getString("kind") ?: Kind.CUSTOMER
+                val kind =
+                    e.arguments?.getString("kind") ?: Kind.CUSTOMER
 
                 CustomerFormScreen(
                     vm,
                     kind,
                     e.arguments?.getString("id"),
-                    onBack = { nav.popBackStack() },
-                    onSaved = { nav.popBackStack() }
+                    onBack = {
+                        nav.popBackStack()
+                    },
+                    onSaved = {
+                        nav.popBackStack()
+                    }
                 )
             }
 
@@ -292,9 +332,15 @@ fun AppNav(
                 KhataScreen(
                     vm,
                     id,
-                    onBack = { nav.popBackStack() },
-                    onProfile = { nav.navigate("profile/$id") },
-                    onHistory = { nav.navigate("history/$id") },
+                    onBack = {
+                        nav.popBackStack()
+                    },
+                    onProfile = {
+                        nav.navigate("profile/$id")
+                    },
+                    onHistory = {
+                        nav.navigate("history/$id")
+                    },
                     onEntry = { type, txId ->
                         nav.navigate(
                             "entry/$id/$type/${txId ?: "new"}"
@@ -317,8 +363,10 @@ fun AppNav(
             ) { e ->
                 val id = e.arguments?.getString("id")
                     ?: return@composable
+
                 val type = e.arguments?.getString("type")
                     ?: return@composable
+
                 val txId = e.arguments?.getString("txId")
                     ?.takeIf { it != "new" }
 
@@ -327,7 +375,9 @@ fun AppNav(
                     id,
                     type,
                     txId,
-                    onBack = { nav.popBackStack() }
+                    onBack = {
+                        nav.popBackStack()
+                    }
                 )
             }
 
@@ -341,16 +391,27 @@ fun AppNav(
                 ProfileScreen(
                     vm,
                     id,
-                    onBack = { nav.popBackStack() },
+                    onBack = {
+                        nav.popBackStack()
+                    },
                     onEdit = { kind ->
                         nav.navigate("party/edit/$id/$kind")
                     },
                     onDeleted = {
                         if (
-                            !nav.popBackStack("customers", inclusive = false) &&
-                            !nav.popBackStack("suppliers", inclusive = false)
+                            !nav.popBackStack(
+                                "customers",
+                                inclusive = false
+                            ) &&
+                            !nav.popBackStack(
+                                "suppliers",
+                                inclusive = false
+                            )
                         ) {
-                            nav.popBackStack("home", inclusive = false)
+                            nav.popBackStack(
+                                "home",
+                                inclusive = false
+                            )
                         }
                     }
                 )
@@ -366,16 +427,24 @@ fun AppNav(
                 HistoryScreen(
                     vm,
                     id,
-                    onBack = { nav.popBackStack() }
+                    onBack = {
+                        nav.popBackStack()
+                    }
                 )
             }
 
             composable("settings") {
                 SettingsScreen(
                     vm = vm,
-                    onBack = { nav.popBackStack() },
-                    onBackup = { nav.navigate("backup") },
-                    onLogin = { wantLogin = true },
+                    onBack = {
+                        nav.popBackStack()
+                    },
+                    onBackup = {
+                        nav.navigate("backup")
+                    },
+                    onLogin = {
+                        wantLogin = true
+                    },
                     themeMode = themeMode,
                     onThemeChange = onThemeChange
                 )
@@ -384,7 +453,9 @@ fun AppNav(
             composable("backup") {
                 BackupScreen(
                     vm,
-                    onBack = { nav.popBackStack() }
+                    onBack = {
+                        nav.popBackStack()
+                    }
                 )
             }
         }
