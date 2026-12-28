@@ -2,7 +2,6 @@
 package com.mykhata.app.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -26,7 +22,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
-import androidx.compose.ui.draw.clip
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -84,17 +79,9 @@ fun PartyListScreen(
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var searchActive by rememberSaveable { mutableStateOf(false) }
 
-    // Selected alphabet letter. All means no alphabet filtering.
-    var alphabetFilter by rememberSaveable {
-        mutableStateOf("All")
-    }
-
-    val alphabet = ('A'..'Z').map { it.toString() }
-
     val focusRequester = androidx.compose.runtime.remember {
         FocusRequester()
     }
-
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
 
@@ -120,27 +107,21 @@ fun PartyListScreen(
     val total = all.sumOf { maxOf(it.balance, 0L) }
     val q = query.trim()
 
-    // Filtering preserves the original latest-activity order.
     val shown = all.filter { summary ->
-        val name = summary.customer.name.trim()
-
-        val matchesSearch = q.isEmpty() ||
-            name.contains(q, ignoreCase = true) ||
+        val matches = q.isEmpty() ||
+            summary.customer.name.contains(q, ignoreCase = true) ||
             summary.customer.mobile.contains(
                 q.replace(" ", ""),
                 ignoreCase = true
             )
 
-        val matchesStatus = when (filter) {
+        val filterMatches = when (filter) {
             1 -> summary.balance > 0
             2 -> summary.balance <= 0 && summary.lastDate != null
             else -> true
         }
 
-        val matchesAlphabet = alphabetFilter == "All" ||
-            name.startsWith(alphabetFilter, ignoreCase = true)
-
-        matchesSearch && matchesStatus && matchesAlphabet
+        matches && filterMatches
     }
 
     Scaffold(
@@ -238,252 +219,158 @@ fun PartyListScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { pad ->
-
-        Row(
+        LazyColumn(
             modifier = Modifier
                 .padding(pad)
-                .fillMaxSize()
+                .fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = 16.dp,
+                end = 16.dp,
+                top = if (searchActive) 4.dp else 8.dp,
+                bottom = if (searchActive) 20.dp else 96.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-
-            // Main customer/supplier list.
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 6.dp,
-                    top = if (searchActive) 4.dp else 8.dp,
-                    bottom = if (searchActive) 20.dp else 96.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-
-                if (!searchActive) {
-                    item {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surface
-                            )
+            if (!searchActive) {
+                item {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        )
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                modifier = Modifier.padding(18.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        if (supplier) {
-                                            "Total payable to suppliers"
-                                        } else {
-                                            "Total customer outstanding"
-                                        },
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        fontSize = 13.sp
-                                    )
-
-                                    Text(
-                                        text = Money.format(total),
-                                        color = MaterialTheme.colorScheme.secondary,
-                                        fontSize = 28.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "${all.size} ${
-                                        if (all.size == 1) {
-                                            Labels.person(kind).lowercase()
-                                        } else {
-                                            Labels.plural(kind).lowercase()
-                                        }
-                                    }",
+                                    if (supplier) {
+                                        "Total payable to suppliers"
+                                    } else {
+                                        "Total customer outstanding"
+                                    },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp
                                 )
-                            }
-                        }
-                    }
 
-                    item {
-                        OutlinedTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onFocusChanged { state ->
-                                    if (state.isFocused && !searchActive) {
-                                        searchActive = true
-                                    }
-                                },
-                            placeholder = {
                                 Text(
-                                    "Search name or mobile number",
+                                    text = Money.format(total),
+                                    color = MaterialTheme.colorScheme.secondary,
+                                    fontSize = 28.sp,
+                                    fontWeight = FontWeight.ExtraBold,
                                     maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
-                                    fontSize = 14.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    softWrap = false
                                 )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Default.Search,
-                                    contentDescription = "Search",
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            singleLine = true,
-                            shape = RoundedCornerShape(16.dp)
-                        )
-                    }
+                            }
 
-                    item {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            listOf("All", "Pending", "Cleared")
-                                .forEachIndexed { index, label ->
-                                    FilterChip(
-                                        selected = filter == index,
-                                        onClick = { filter = index },
-                                        label = { Text(label) },
-                                        colors = FilterChipDefaults.filterChipColors(
-                                            selectedContainerColor =
-                                                MaterialTheme.colorScheme.primary,
-                                            selectedLabelColor =
-                                                MaterialTheme.colorScheme.onPrimary,
-                                            labelColor =
-                                                MaterialTheme.colorScheme.onSurface
-                                        )
-                                    )
+                            Text(
+                                text = "${all.size} ${
+                                    if (all.size == 1) {
+                                        Labels.person(kind).lowercase()
+                                    } else {
+                                        Labels.plural(kind).lowercase()
+                                    }
+                                }",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onFocusChanged { state ->
+                                if (state.isFocused && !searchActive) {
+                                    searchActive = true
                                 }
-                        }
-                    }
-                }
-
-                if (shown.isEmpty()) {
-                    item {
-                        Text(
-                            text = if (all.isEmpty()) {
-                                "No ${Labels.plural(kind).lowercase()} yet.\nTap + to add one."
-                            } else {
-                                "No match found."
                             },
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 40.dp)
-                        )
-                    }
+                        placeholder = {
+                            Text(
+                                "Search name or mobile number",
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp)
+                    )
                 }
 
-                items(
-                    items = shown,
-                    key = { it.customer.id }
-                ) { summary ->
-                    PartyCard(
-                        summary = summary,
-                        kind = kind,
-                        vm = vm,
-                        onClick = {
-                            query = ""
-                            filter = 0
-                            alphabetFilter = "All"
-                            searchActive = false
-                            onSearchModeChange(false)
-                            focusManager.clearFocus()
-                            onOpen(summary.customer.id)
-                        }
+                item {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf("All", "Pending", "Cleared")
+                            .forEachIndexed { index, label ->
+                                FilterChip(
+                                    selected = filter == index,
+                                    onClick = { filter = index },
+                                    label = { Text(label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor =
+                                            MaterialTheme.colorScheme.primary,
+                                        selectedLabelColor =
+                                            MaterialTheme.colorScheme.onPrimary,
+                                        labelColor =
+                                            MaterialTheme.colorScheme.onSurface
+                                    )
+                                )
+                            }
+                    }
+                }
+            }
+
+            if (shown.isEmpty()) {
+                item {
+                    Text(
+                        text = if (all.isEmpty()) {
+                            "No ${Labels.plural(kind).lowercase()} yet.\nTap + to add one."
+                        } else {
+                            "No match found."
+                        },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 40.dp)
                     )
                 }
             }
 
-            // Right-side alphabet quick filter.
-            // Hidden during full-screen search.
-            if (!searchActive) {
-                Column(
-                    modifier = Modifier
-                        .width(32.dp)
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            top = 8.dp,
-                            bottom = 90.dp,
-                            end = 3.dp
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-
-                    // All option.
-                    Text(
-                        text = "All",
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(
-                                if (alphabetFilter == "All") {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.surface
-                                }
-                            )
-                            .clickable {
-                                alphabetFilter = "All"
-                            }
-                            .padding(
-                                horizontal = 4.dp,
-                                vertical = 4.dp
-                            ),
-                        color = if (alphabetFilter == "All") {
-                            MaterialTheme.colorScheme.onPrimary
-                        } else {
-                            MaterialTheme.colorScheme.primary
-                        },
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
-                    alphabet.forEach { letter ->
-                        val selected = alphabetFilter == letter
-
-                        Text(
-                            text = letter,
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(
-                                    if (selected) {
-                                        MaterialTheme.colorScheme.primary
-                                    } else {
-                                        MaterialTheme.colorScheme.background
-                                    }
-                                )
-                                .clickable {
-                                    alphabetFilter = letter
-                                }
-                                .padding(
-                                    horizontal = 6.dp,
-                                    vertical = 2.dp
-                                ),
-                            color = if (selected) {
-                                MaterialTheme.colorScheme.onPrimary
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                            fontSize = 11.sp,
-                            fontWeight = if (selected) {
-                                FontWeight.Bold
-                            } else {
-                                FontWeight.Medium
-                            },
-                            textAlign = TextAlign.Center
-                        )
+            items(
+                items = shown,
+                key = { it.customer.id }
+            ) { summary ->
+                PartyCard(
+                    summary = summary,
+                    kind = kind,
+                    vm = vm,
+                    onClick = {
+                        query = ""
+                        filter = 0
+                        searchActive = false
+                        onSearchModeChange(false)
+                        focusManager.clearFocus()
+                        onOpen(summary.customer.id)
                     }
-                }
+                )
             }
         }
     }
@@ -610,3 +497,6 @@ private fun PartyCard(
         }
     }
 }
+
+
+
