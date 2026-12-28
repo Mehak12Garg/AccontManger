@@ -219,7 +219,7 @@ fun AppNav(
 
         NavHost(
             navController = nav,
-            startDestination = "home",
+            startDestination = "customers",
             modifier = Modifier.padding(inner)
         ) {
 
