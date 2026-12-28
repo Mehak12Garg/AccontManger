@@ -96,7 +96,15 @@ fun KhataScreen(
     if (s == null) {
         Box(Modifier.fillMaxSize())
     } else {
-        KhataContent(vm, s, txs, onBack, onProfile, onHistory, onEntry)
+        KhataContent(
+            vm,
+            s,
+            txs,
+            onBack,
+            onProfile,
+            onHistory,
+            onEntry
+        )
     }
 }
 
@@ -113,16 +121,16 @@ private fun KhataContent(
     val c = s.customer
     val kind = c.kind
 
-    var actionTx by remember { mutableStateOf<KhataTransaction?>(null) }
-    var deleteTx by remember { mutableStateOf<KhataTransaction?>(null) }
+    var actionTx by remember {
+        mutableStateOf<KhataTransaction?>(null)
+    }
+
+    var deleteTx by remember {
+        mutableStateOf<KhataTransaction?>(null)
+    }
 
     val rows = remember(txs, c.openingBalance) {
         runningRows(c.openingBalance, txs)
-    }
-
-    val lastPayment = remember(txs) {
-        txs.filter { it.type == TxType.RECEIVED }
-            .maxByOrNull { it.date }
     }
 
     val hasOpening = c.openingBalance != 0L
@@ -131,12 +139,16 @@ private fun KhataContent(
     val listState = rememberLazyListState()
 
     LaunchedEffect(itemCount) {
-        if (itemCount > 0) listState.scrollToItem(itemCount - 1)
+        if (itemCount > 0) {
+            listState.scrollToItem(itemCount - 1)
+        }
     }
 
     actionTx?.let { tx ->
         AlertDialog(
-            onDismissRequest = { actionTx = null },
+            onDismissRequest = {
+                actionTx = null
+            },
             title = {
                 Text(
                     Money.format(tx.amount) + " " +
@@ -144,22 +156,32 @@ private fun KhataContent(
                 )
             },
             text = {
-                Text(DateUtil.dateTime(tx.date) + "\n" + tx.description)
+                Text(
+                    DateUtil.dateTime(tx.date) +
+                        "\n" + tx.description
+                )
             },
             confirmButton = {
-                TextButton(onClick = {
-                    onEntry(tx.type, tx.id)
-                    actionTx = null
-                }) {
+                TextButton(
+                    onClick = {
+                        onEntry(tx.type, tx.id)
+                        actionTx = null
+                    }
+                ) {
                     Text("Edit")
                 }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    deleteTx = tx
-                    actionTx = null
-                }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                TextButton(
+                    onClick = {
+                        deleteTx = tx
+                        actionTx = null
+                    }
+                ) {
+                    Text(
+                        "Delete",
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             }
         )
@@ -172,7 +194,13 @@ private fun KhataContent(
             title = "Delete this entry?",
             message = "${Money.format(tx.amount)} ${Labels.forType(kind, tx.type)} will be removed.\n" +
                 "Balance changes from ${Money.format(s.balance)} to ${Money.format(after)}." +
-                (if (after < 0) "\n\nWarning: this leaves a negative (advance) balance." else ""),
+                (
+                    if (after < 0) {
+                        "\n\nWarning: this leaves a negative (advance) balance."
+                    } else {
+                        ""
+                    }
+                ),
             onConfirm = {
                 vm.deleteTransaction(tx.id)
                 deleteTx = null
@@ -253,8 +281,12 @@ private fun KhataContent(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Button(
-                    onClick = { onEntry(TxType.RECEIVED, null) },
-                    modifier = Modifier.weight(1f).height(58.dp),
+                    onClick = {
+                        onEntry(TxType.RECEIVED, null)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(58.dp),
                     shape = RoundedCornerShape(29.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KhataGreen,
@@ -271,8 +303,12 @@ private fun KhataContent(
                 }
 
                 Button(
-                    onClick = { onEntry(TxType.GIVEN, null) },
-                    modifier = Modifier.weight(1f).height(58.dp),
+                    onClick = {
+                        onEntry(TxType.GIVEN, null)
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(58.dp),
                     shape = RoundedCornerShape(29.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = KhataOrange,
@@ -298,42 +334,11 @@ private fun KhataContent(
         ) {
             BalanceBanner(vm, s)
 
-            if (lastPayment != null) {
-                Card(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ),
-                    shape = RoundedCornerShape(14.dp)
-                ) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(
-                            "Last payment received",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 13.sp
-                        )
-
-                        Text(
-                            Money.format(lastPayment.amount),
-                            color = KhataGreen,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        Text(
-                            DateUtil.dateTime(lastPayment.date),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
-                    }
-                }
-            }
-
             if (itemCount == 0) {
                 Box(
-                    Modifier.weight(1f).fillMaxWidth(),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -344,7 +349,9 @@ private fun KhataContent(
                 }
             } else {
                 LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth(),
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                     state = listState,
                     contentPadding = PaddingValues(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -356,19 +363,28 @@ private fun KhataContent(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    "Opening balance: " + Money.format(c.openingBalance),
+                                    "Opening balance: " +
+                                        Money.format(c.openingBalance),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     fontSize = 13.sp,
                                     modifier = Modifier
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                        .background(
+                                            MaterialTheme.colorScheme.surface
+                                        )
+                                        .padding(
+                                            horizontal = 14.dp,
+                                            vertical = 6.dp
+                                        )
                                 )
                             }
                         }
                     }
 
-                    items(rows, key = { it.first.id }) { (tx, bal) ->
+                    items(
+                        rows,
+                        key = { it.first.id }
+                    ) { (tx, bal) ->
                         TxCard(kind, tx, bal) {
                             actionTx = tx
                         }
@@ -380,13 +396,18 @@ private fun KhataContent(
 }
 
 @Composable
-private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
+private fun BalanceBanner(
+    vm: MainViewModel,
+    s: CustomerSummary
+) {
     val ctx = LocalContext.current
     val c = s.customer
     val bal = s.balance
 
     val overdue =
-        c.dueDate != null && bal > 0 && c.dueDate < DateUtil.startOfToday()
+        c.dueDate != null &&
+            bal > 0 &&
+            c.dueDate < DateUtil.startOfToday()
 
     Card(
         Modifier
@@ -415,14 +436,16 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                 }
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = {
-                        showDatePicker(
-                            ctx,
-                            c.dueDate ?: System.currentTimeMillis()
-                        ) {
-                            vm.setDueDate(c.id, it)
+                    TextButton(
+                        onClick = {
+                            showDatePicker(
+                                ctx,
+                                c.dueDate ?: System.currentTimeMillis()
+                            ) {
+                                vm.setDueDate(c.id, it)
+                            }
                         }
-                    }) {
+                    ) {
                         Icon(
                             Icons.Default.DateRange,
                             null,
@@ -436,14 +459,20 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                         Spacer(Modifier.width(4.dp))
 
                         Text(
-                            if (c.dueDate != null)
+                            if (c.dueDate != null) {
                                 "Due " + DateUtil.date(c.dueDate)
-                            else
-                                "Set due date",
+                            } else {
+                                "Set due date"
+                            },
                             color = when {
-                                overdue -> MaterialTheme.colorScheme.error
-                                c.dueDate != null -> MaterialTheme.colorScheme.primary
-                                else -> MaterialTheme.colorScheme.primary
+                                overdue ->
+                                    MaterialTheme.colorScheme.error
+
+                                c.dueDate != null ->
+                                    MaterialTheme.colorScheme.primary
+
+                                else ->
+                                    MaterialTheme.colorScheme.primary
                             },
                             fontSize = 13.sp
                         )
@@ -451,7 +480,9 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
 
                     if (c.dueDate != null) {
                         IconButton(
-                            onClick = { vm.setDueDate(c.id, null) },
+                            onClick = {
+                                vm.setDueDate(c.id, null)
+                            },
                             modifier = Modifier.size(32.dp)
                         ) {
                             Icon(
@@ -470,11 +501,17 @@ private fun BalanceBanner(vm: MainViewModel, s: CustomerSummary) {
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                SmallAction("Call", Icons.Default.Call) {
+                SmallAction(
+                    "Call",
+                    Icons.Default.Call
+                ) {
                     Actions.call(ctx, c.mobile)
                 }
 
-                SmallAction("WhatsApp", Icons.Default.Chat) {
+                SmallAction(
+                    "WhatsApp",
+                    Icons.Default.Chat
+                ) {
                     Actions.whatsapp(ctx, c.mobile)
                 }
             }
@@ -491,7 +528,10 @@ fun SmallAction(
     OutlinedButton(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+        contentPadding = PaddingValues(
+            horizontal = 14.dp,
+            vertical = 6.dp
+        )
     ) {
         Icon(
             icon,
@@ -499,7 +539,9 @@ fun SmallAction(
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.primary
         )
+
         Spacer(Modifier.width(6.dp))
+
         Text(
             label,
             fontSize = 13.sp,
@@ -520,7 +562,11 @@ private fun TxCard(
 
     Box(
         Modifier.fillMaxWidth(),
-        contentAlignment = if (up) Alignment.CenterEnd else Alignment.CenterStart
+        contentAlignment = if (up) {
+            Alignment.CenterEnd
+        } else {
+            Alignment.CenterStart
+        }
     ) {
         Card(
             Modifier
@@ -541,8 +587,11 @@ private fun TxCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            if (up) Icons.Default.ArrowUpward
-                            else Icons.Default.ArrowDownward,
+                            if (up) {
+                                Icons.Default.ArrowUpward
+                            } else {
+                                Icons.Default.ArrowDownward
+                            },
                             null,
                             tint = color
                         )
@@ -583,9 +632,11 @@ private fun TxCard(
                 )
 
                 Spacer(Modifier.height(6.dp))
+
                 HorizontalDivider(
                     color = MaterialTheme.colorScheme.outlineVariant
                 )
+
                 Spacer(Modifier.height(6.dp))
 
                 Text(
